@@ -1,0 +1,94 @@
+#before trying to log onto the server, need to be on CBGStaff WiFi
+#if you are not at the garden, you need to use FortiClientVPN (waiting on IT to respond to Suzy's email)
+ssh ebrines@10.2.0.53 #the .53 is the Curie server!
+#it will then ask for your password, and it doesn't show the password as you type it in as a security feature
+
+#not necessary, but if you want to look at the bluestem data, look at the below folder
+ls /data/Classes/2026/PBC450/bluegrass_microbe_jam1/20261113_1006_MD-105906_FBG32207_e6ac6ef3
+barcode_alignment_FBG32207_e6ac6ef3_7b5e7d74.tsv
+
+ls #this will show you what is in the server in your account
+PBC450_metagenomics
+#you are now inside the metagenomics folder
+
+#to find where the bash shell script is, look in this folder:
+#cp /data/Classes/2026/PBC450/run_metagenomics_all.sh ~/
+#ls
+
+#below is the bash shell script that will run the analysis on the data
+#the bash shell script connects to Nextflow can run kraken and a bunch of other tools like minimap2 (grabs software and tools from repositories and pulls them into your machine and then executes them on your computer
+
+#BASH SHELL SCRIPT BELOW THIS!
+
+#!/bin/sh
+
+#make a directory for our work today
+mkdir ~/PBC450_metagenomics
+
+#move into the new directory
+cd PBC450_metagenomics/
+
+# FOR BOTH OF THESE RUNS, it is important to change the classifier to minimap2, or kraken 2 if that is what you want to run. ALSO be sure to include the correct output directory (either minimap or kraken, and 16S or ITS)
+
+#below, run the metagenomics nextflow pipeline on the 16S data
+screen -L nextflow run epi2me-labs/wf-16s \
+       --fastq /data/Classes/2026/PBC450/bluegrass_microbe_jam1/20261113_1006_MD-105906_FBG32207_e6ac6ef3/fastq_pass/ \
+       --classifier minimap2  \
+       --database_set ncbi_16s_18s \
+       --min_len 800 \
+       --max_len 2000  \
+       --out_dir minimap_results_16S \
+       -profile standard \
+       --sample_sheet /data/Classes/2026/PBC450/bluegrass_microbe_jam1/20261113_1006_MD-105906_FBG32207_e6ac6ef3/samples_template16S.csv \
+       --include_read_assignments
+
+#below, run the metagenomics nextflow pipeline on the ITS1 data
+screen -L nextflow run epi2me-labs/wf-16s \
+       --fastq /data/Classes/2026/PBC450/bluegrass_microbe_jam1/20261113_1006_MD-105906_FBG32207_e6ac6ef3/fastq_pass/ \
+       --classifier minimap2  \
+       --database_set ncbi_16s_18s_28s_ITS \
+       --min_len 300 \
+       --max_len 2000  \
+       --out_dir minimap_results_ITS \
+       -profile standard \
+       --sample_sheet /data/Classes/2026/PBC450/bluegrass_microbe_jam1/20261113_1006_MD-105906_FBG32207_e6ac6ef3/samples_templateITS.csv \
+       --include_read_assignments
+
+#BASH SHELL SCRIPT ABOVE THIS!
+
+bash run_metagenomics_all.sh
+#OR can do: ./run_metagenomics_all.sh
+
+#to view the bash shell script, run below code
+#this shows the actual metagenomics pipeline on nextflow
+less run_metagenomics_all.sh #to get out, hit "q"
+#can also use emacs instead of less, but you run the risk of editing it (less is view only)
+#to exit the bash shell script page with emacs: control + x then control + c
+
+#we are analyzing with kraken, and then minimap2. this is listed under "classifier" within the pipeline code. so, to switch between kraken and minimap2, just change that classifier under the appropriate baitset (either ITS-fungi or 16s-bacteria)
+
+#we also made a new bash script for minimap, so there will be a separate script for minimap2 and kraken2
+#cp run_metagenomics_all.sh ~/run_metagenomics_mimimap_all.sh #this will make a new bash script that we can change to minimap2 classifier and output folder
+#to exit emacs and save, should be control + x, control + s, control + x, control + c
+
+#to avoid overwriting files, (this only needs to be done one time, we did the following)
+#cd PBC450_metagenomics #enter folder
+#mkdir kraken2 #make directory for kraken2 results
+#mv results_* kraken2/ #move results from kraken2 analysis into this directory
+#ls kraken2 #double check that the results did move here
+
+#now we can RUN THE BASH SCRIPT!
+bash run_metagenomics_mimimap_all.sh
+
+#wait for NextFlow to finish running, then try to move the data to laptop
+
+#when the data is done running, follow below directions:
+#open a new terminal box, and then move the results from the server onto laptop
+#has to be on laptop to move things onto laptop from server!
+scp -r ebrines@10.2.0.53:/home/ebrines/PBC450_metagenomics/results_16S/*html ~/Desktop 
+
+#be careful here so that you don't overwrite the files (move them or rename them before you download the next results to be sure to avoid this) *we should have fixed this by doing the directory organization above!
+#ssh connects you to a server, scp takes something from a server and brings it to your local device *a "." is shorthand for just put the file wherever you are in the file system
+
+screen -L bash run_metagenomics_mimimap_all.sh
+then control + a, control +d
